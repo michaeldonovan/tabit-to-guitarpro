@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v5
+      - name: Install dependencies
+        run: |
+          uv venv
+          uv pip install --upgrade pip
+          uv pip install -e .[test]
+      - name: Build native adapter
+        run: |
+          cmake -S native -B native/build
+          cmake --build native/build
+      - name: Run tests
+        run: uv run python -m pytest
+
+  package:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ['3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: astral-sh/setup-uv@v5
+      - name: Install dependencies
+        run: |
+          uv venv
+          uv pip install --upgrade pip
+          uv pip install -e .[test,package]
+      - name: Build executable
+        run: uv run python scripts/build_executable.py --name tabit-to-gp
+      - name: Resolve artifact metadata
+        id: artifact
+        shell: bash
+        run: |
+          uv run python - <<'PY' >> "$GITHUB_OUTPUT"
+          from pathlib import Path
+          import platform
+          from importlib.metadata import version
+          base = f"tabit-to-gp-{version('tabit-to-gp')}-{platform.system().lower()}-{platform.machine().lower()}"
+          exe = Path('dist') / ('tabit-to-gp.exe' if platform.system().lower() == 'windows' else 'tabit-to-gp')
+          print(f"name={base}")
+          print(f"exe={exe.as_posix()}")
+          print(f"checksum={exe.as_posix()}.sha256")
+          PY
+      - name: Smoke-test help
+        run: ${{ steps.artifact.outputs.exe }} --help
+      - name: Check distribution payload
+        run: uv run python scripts/check_distribution_artifact.py ${{ steps.artifact.outputs.exe }}
+      - name: Write checksum
+        run: uv run python scripts/write_checksums.py ${{ steps.artifact.outputs.exe }}
+      - name: Check upload payload
+        run: uv run python scripts/check_distribution_artifact.py ${{ steps.artifact.outputs.exe }} ${{ steps.artifact.outputs.checksum }}
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            ${{ steps.artifact.outputs.exe }}
+            ${{ steps.artifact.outputs.checksum }}
+          if-no-files-found: error

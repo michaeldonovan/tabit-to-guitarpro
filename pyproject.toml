@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tabit-to-gp"
+version = "0.1.0"
+description = "Convert Tabit files to Guitar Pro 5 output"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [
+    {name = "Michael"},
+]
+keywords = ["tabit", "guitar-pro", "tablature", "converter"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "PyGuitarPro==0.11",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest==8.3.5",
+]
+package = [
+    "pyinstaller>=6.0,<7",
+]
+
+[project.scripts]
+tabit-to-gp = "tabit_to_gp.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
