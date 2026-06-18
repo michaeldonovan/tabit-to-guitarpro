@@ -24,8 +24,9 @@ def main(argv: list[str] | None = None) -> int:
     work_dir = _resolve(args.work_dir)
 
     if not args.skip_native_build:
-        subprocess.run(["cmake", "-S", str(ROOT / "native"), "-B", str(ROOT / "native" / "build")], check=True)
-        subprocess.run(["cmake", "--build", str(ROOT / "native" / "build"), "--config", "Release"], check=True)
+        native_dir = ROOT / "src" / "native"
+        subprocess.run(["cmake", "-S", str(native_dir), "-B", str(native_dir / "build")], check=True)
+        subprocess.run(["cmake", "--build", str(native_dir / "build"), "--config", "Release"], check=True)
 
     env = os.environ.copy()
     env["tabit_TO_GP_EXE_NAME"] = args.name

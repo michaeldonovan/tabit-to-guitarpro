@@ -1,0 +1,69 @@
+version: '3'
+
+vars:
+  ADAPTER_EXE:
+    sh: 'python -c "import os; print(\"tabit-to-json.exe\" if os.name == \"nt\" else \"tabit-to-json\")"'
+  APP_EXE:
+    sh: 'python -c "import os; print(\"tabit-to-gp.exe\" if os.name == \"nt\" else \"tabit-to-gp\")"'
+
+tasks:
+  default:
+    desc: List available tasks.
+    cmds:
+      - task --list
+
+  install:
+    desc: Create the project virtual environment and install dependencies.
+    sources:
+      - pyproject.toml
+    generates:
+      - .venv/.tabit-to-gp-install
+    cmds:
+      - uv venv --allow-existing
+      - uv pip install --upgrade pip
+      - uv pip install -e '.[test,package]'
+      - python -c "from pathlib import Path; Path('.venv/.tabit-to-gp-install').touch()"
+
+  build-native:
+    desc: Build the native Tabit JSON adapter.
+    sources:
+      - src/native/CMakeLists.txt
+      - src/native/tabit_to_json.cpp
+    generates:
+      - src/native/build/{{.ADAPTER_EXE}}
+    cmds:
+      - cmake -S src/native -B src/native/build
+      - cmake --build src/native/build
+
+  test:
+    desc: Build prerequisites and run pytest.
+    deps:
+      - install
+      - build-native
+    cmds:
+      - uv run python -m pytest
+
+  build:
+    desc: Build the standalone executable.
+    deps:
+      - install
+      - build-native
+    sources:
+      - pyproject.toml
+      - packaging/tabit-to-gp.spec
+      - scripts/build_executable.py
+      - scripts/check_distribution_artifact.py
+      - src/tabit_to_gp/**/*.py
+      - src/native/build/{{.ADAPTER_EXE}}
+    generates:
+      - dist/{{.APP_EXE}}
+    cmds:
+      - uv run python scripts/build_executable.py --skip-native-build
+
+  run:
+    desc: Run the CLI from a source checkout.
+    deps:
+      - install
+      - build-native
+    cmds:
+      - PYTHONPATH=src uv run python -m tabit_to_gp.cli {{.CLI_ARGS}}

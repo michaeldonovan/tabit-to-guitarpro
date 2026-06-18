@@ -36,6 +36,7 @@ def test_default_adapter_path_uses_development_path_without_meipass(monkeypatch:
     assert path.name == ("tabit-to-json.exe" if sys.platform == "win32" else "tabit-to-json")
     assert path.parent.name == "build"
     assert path.parent.parent.name == "native"
+    assert path.parent.parent.parent.name == "src"
 
 
 @pytest.mark.parametrize("sample", ROOT_TBT_FILES, ids=lambda path: path.name)

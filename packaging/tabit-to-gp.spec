@@ -12,7 +12,7 @@ while not (ROOT / "pyproject.toml").is_file():
     ROOT = ROOT.parent
 EXE_NAME = os.environ.get("tabit_TO_GP_EXE_NAME", "tabit-to-gp")
 ADAPTER_NAME = "tabit-to-json.exe" if sys.platform == "win32" else "tabit-to-json"
-ADAPTER_PATH = ROOT / "native" / "build" / ADAPTER_NAME
+ADAPTER_PATH = ROOT / "src" / "native" / "build" / ADAPTER_NAME
 if not ADAPTER_PATH.is_file():
     raise FileNotFoundError(f"native adapter not found: {ADAPTER_PATH}")
 

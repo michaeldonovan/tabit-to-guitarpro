@@ -8,12 +8,13 @@ plan/
 .venv/
 __pycache__/
 .pytest_cache/
+.task/
 htmlcov/
 .coverage
 .mypy_cache/
 .ruff_cache/
 *.egg-info/
-native/build/
+src/native/build/
 build/
 dist/
 *.spec.bak

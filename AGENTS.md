@@ -4,8 +4,8 @@
 
 - Run all Python commands through `uv` so they use the project virtual environment, e.g. `uv run python -m pytest`.
 - Setup from a fresh checkout: `uv venv && uv pip install --upgrade pip && uv pip install -e .[test]`.
-- Build the native Tabit JSON adapter when parser-adapter tests are needed: `cmake -S native -B native/build && cmake --build native/build`.
-- Full verification currently used in this repo: `uv run python -m pytest` after dependencies are installed.
+- Build the native Tabit JSON adapter when parser-adapter tests are needed: `task build-native`.
+- Full verification currently used in this repo: `task test`.
 - Run one test file or case with pytest selectors, e.g. `rtk pytest tests/test_gp_writer.py::test_write_gp_single_track_song_round_trips`.
 - Direct CLI smoke check without installing the console script: `PYTHONPATH=src uv run python -m tabit_to_gp.cli --help`.
 - GitHub Actions CI runs tests and packaging checks. There is no lint, formatter, or typecheck config at the moment; do not invent those gates.
@@ -15,7 +15,7 @@
 - This is a Python `src/` layout package (`src/tabit_to_gp`) with a console script entrypoint `tabit-to-gp = tabit_to_gp.cli:main`.
 - `tests/conftest.py` prepends `src/` to `sys.path`, so tests can run without an editable install if dependencies are present.
 - `src/tabit_to_gp/tbt/` owns Tabit parsing and the neutral model; `src/tabit_to_gp/gp/` owns PyGuitarPro mapping/writing.
-- `native/` owns the C++ `tabit-to-json` adapter that uses pinned `bostick/tbt-parser` output as the source for semantic parser work.
+- `src/native/` owns the C++ `tabit-to-json` adapter that uses pinned `bostick/tbt-parser` output as the source for semantic parser work.
 - The CLI handles help/version/no-arg paths, overwrite protection, parser diagnostics, no-output-on-failure, and GP5 conversion for local private TabIt 1.6 (`0x6f`) samples when present.
 
 ## Conversion Constraints
