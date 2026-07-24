@@ -125,6 +125,7 @@ class Beat:
     events: tuple[NoteEvent, ...] = ()
     kind: BeatKind = BeatKind.NORMAL
     instrument: int | None = None
+    string_effects: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.duration:

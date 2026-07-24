@@ -43,7 +43,13 @@ SIXTEENTH_SPACES_PER_QUARTER = 4
 STRING_EFFECTS = {
     ord("("): "soft",
     ord("/"): "slide_into_from_below",
+    ord("p"): "pull_off",
 }
+BEAT_STRING_EFFECTS = {
+    ord("p"): "pull_off_marker",
+    ord("w"): "whammy_bar",
+}
+SUPPORTED_STRING_EFFECT_VALUES = {*STRING_EFFECTS, *BEAT_STRING_EFFECTS}
 TRACK_EFFECT_TEMPO = 3
 
 
@@ -101,7 +107,7 @@ def _track_from_json(
     is_drums = bool(metadata.get("drums"))
 
     note_maps = {entry["space"]: entry["values"] for entry in body_track.get("notes", [])}
-    _reject_unsupported_effects(note_maps.values())
+    _reject_unsupported_effects(body_track.get("notes", []), index=index, string_count=string_count)
 
     beats = (
         _percussion_beats(metadata, note_maps, space_count)
@@ -137,11 +143,11 @@ def _fretted_beats(metadata: dict[str, Any], note_maps: dict[int, list[int]], sp
 
     for space in range(space_count):
         values = note_maps.get(space, [0] * 20)
-        next_state = list(current)
+        next_state: list[int | None] = list(current)
         started = [False] * string_count
 
         if dont_let_ring and any(values[string] != 0 for string in range(string_count)):
-            next_state = [None] * string_count
+            next_state = [None for _ in range(string_count)]
             for string in range(string_count):
                 value = values[string]
                 if value >= NOTE_VALUE_BASE:
@@ -166,22 +172,28 @@ def _fretted_beats(metadata: dict[str, Any], note_maps: dict[int, list[int]], sp
                 else:
                     _fatal("UNKNOWN_NOTE_VALUE", f"Unknown TabIt note value {value}.", DiagnosticArea.NOTES)
 
-        events = tuple(
-            FrettedNote(
-                Position(string=string_count - string, fret=fret),
-                tied=not started[string],
-                velocity=64 if _effect_for_string(values, string) == "soft" and started[string] else None,
-                effects=(_effect_for_string(values, string),) if _effect_for_string(values, string) and started[string] else (),
+        events: list[FrettedNote] = []
+        for string, fret in enumerate(next_state):
+            if fret is None:
+                continue
+            effect = _effect_for_string(values, string) if started[string] else None
+            events.append(
+                FrettedNote(
+                    Position(string=string_count - string, fret=fret),
+                    tied=not started[string],
+                    velocity=64 if effect == "soft" else None,
+                    effects=(effect,) if effect else (),
+                )
             )
-            for string, fret in enumerate(next_state)
-            if fret is not None
-        )
+        beat_events = tuple(events)
+        string_effects = _beat_string_effects(values, started, string_count)
         beats.append(
             Beat(
                 "sixteenth",
-                events=events,
-                kind=BeatKind.NORMAL if events else BeatKind.REST,
+                events=beat_events,
+                kind=BeatKind.NORMAL if beat_events else BeatKind.REST,
                 instrument=_instrument_change(values),
+                string_effects=string_effects,
             )
         )
         current = next_state
@@ -239,6 +251,8 @@ def _can_extend_run(first: Beat, candidate: Beat, *, coalesce_sustains: bool) ->
     if first.duration != "sixteenth" or candidate.duration != "sixteenth":
         return False
     if first.instrument is not None or candidate.instrument is not None:
+        return False
+    if first.string_effects or candidate.string_effects:
         return False
     if first.kind is BeatKind.REST and candidate.kind is BeatKind.REST:
         return True
@@ -442,15 +456,33 @@ def _instrument_change(values: list[int]) -> int | None:
     return None
 
 
-def _reject_unsupported_effects(values: Iterable[list[int]]) -> None:
-    for note_values in values:
-        unsupported = [note_values[index] for index in range(8, 16) if note_values[index] not in (0, *STRING_EFFECTS)]
-        if unsupported:
-            _fatal("UNSUPPORTED_STRING_EFFECT", "Unsupported TabIt string effects may change required musical content.", DiagnosticArea.NOTES)
+def _reject_unsupported_effects(entries: list[dict[str, Any]], *, index: int, string_count: int) -> None:
+    for entry in entries:
+        note_values = entry["values"]
+        for string in range(string_count):
+            effect = note_values[8 + string]
+            if effect and effect not in SUPPORTED_STRING_EFFECT_VALUES:
+                _fatal(
+                    "UNSUPPORTED_STRING_EFFECT",
+                    f"Unsupported TabIt string effect {chr(effect)!r} at track {index + 1}, space {entry['space']}, string {string + 1} may change required musical content.",
+                    DiagnosticArea.NOTES,
+                )
 
 
 def _effect_for_string(values: list[int], string: int) -> str | None:
     return STRING_EFFECTS.get(values[8 + string])
+
+
+def _beat_string_effects(values: list[int], started: list[bool], string_count: int) -> tuple[str, ...]:
+    effects: list[str] = []
+    for string in range(string_count):
+        effect_value = values[8 + string]
+        if effect_value == ord("p") and started[string]:
+            continue
+        effect = BEAT_STRING_EFFECTS.get(effect_value)
+        if effect and effect not in effects:
+            effects.append(effect)
+    return tuple(effects)
 
 
 def _required_int(data: dict[str, Any], key: str) -> int:

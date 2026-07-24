@@ -153,6 +153,7 @@ def _build_beat(voice: gp.Voice, beat, track: Track) -> gp.Beat:
     )
     if beat.instrument is not None:
         gp_beat.effect.mixTableChange = gp.MixTableChange(instrument=gp.MixTableItem(beat.instrument))
+    _apply_string_effects(gp_beat, beat.string_effects)
 
     percussion_string = 1
     for event in beat.events:
@@ -248,7 +249,28 @@ def _build_fretted_gp_note(beat: gp.Beat, event: FrettedNote) -> gp.Note:
     )
     if "slide_into_from_below" in event.effects:
         note.effect.slides.append(gp.SlideType.intoFromBelow)
+    if "pull_off" in event.effects:
+        note.effect.hammer = True
     return note
+
+
+def _apply_string_effects(beat: gp.Beat, effects: tuple[str, ...]) -> None:
+    labels: list[str] = []
+    if "pull_off_marker" in effects:
+        labels.append("p")
+    if "whammy_bar" in effects:
+        labels.append("w")
+        beat.effect.tremoloBar = gp.BendEffect(
+            type=gp.BendType.dip,
+            value=100,
+            points=[
+                gp.BendPoint(position=0, value=0),
+                gp.BendPoint(position=6, value=-100),
+                gp.BendPoint(position=12, value=0),
+            ],
+        )
+    if labels:
+        beat.text = " ".join(labels)
 
 
 def _fatal(code: str, message: str, area: DiagnosticArea) -> None:

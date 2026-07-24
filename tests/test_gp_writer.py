@@ -160,6 +160,57 @@ def test_write_gp_percussion_chord_round_trips(tmp_path: Path) -> None:
     assert [(note.string, note.value) for note in notes] == [(1, 35), (2, 38)]
 
 
+def test_write_gp_pull_off_note_effect_round_trips(tmp_path: Path) -> None:
+    song = Song(
+        tracks=(
+            Track(
+                name="Guitar",
+                measures=(
+                    Measure(
+                        beats=(
+                            Beat(
+                                "quarter",
+                                events=(FrettedNote(Position(2, 5), effects=("pull_off",)),),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+    )
+
+    write_gp(song, tmp_path / "pull-off.gp5")
+    parsed = guitarpro.parse(tmp_path / "pull-off.gp5")
+    note = parsed.tracks[0].measures[0].voices[0].beats[0].notes[0]
+
+    assert note.effect.hammer
+
+
+def test_write_gp_orphaned_string_effects_round_trip_as_beat_effects(tmp_path: Path) -> None:
+    song = Song(
+        tracks=(
+            Track(
+                name="Guitar",
+                measures=(
+                    Measure(
+                        beats=(
+                            Beat("quarter", string_effects=("pull_off_marker", "whammy_bar")),
+                        ),
+                    ),
+                ),
+            ),
+        )
+    )
+
+    write_gp(song, tmp_path / "string-effects.gp5")
+    parsed = guitarpro.parse(tmp_path / "string-effects.gp5")
+    beat = parsed.tracks[0].measures[0].voices[0].beats[0]
+
+    assert beat.text == "p w"
+    assert beat.effect.tremoloBar is not None
+    assert beat.effect.tremoloBar.type is guitarpro.BendType.dip
+
+
 def test_write_gp_repeats_round_trip(tmp_path: Path) -> None:
     song = Song(
         tracks=(

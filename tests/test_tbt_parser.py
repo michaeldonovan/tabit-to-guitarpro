@@ -156,8 +156,31 @@ def test_song_from_tabit_json_rejects_unknown_string_effect() -> None:
     data = _minimal_song_json(space_count=1)
     data["body"]["tracks"][0]["notes"][0]["values"][8] = ord("~")
 
-    with pytest.raises(FatalConversionError, match="UNSUPPORTED_STRING_EFFECT"):
+    with pytest.raises(FatalConversionError, match="Unsupported TabIt string effect '~' at track 1, space 0, string 1"):
         song_from_tabit_json(data)
+
+
+def test_song_from_tabit_json_maps_pull_off_on_started_note() -> None:
+    data = _minimal_song_json(space_count=1)
+    data["body"]["tracks"][0]["notes"][0]["values"][0] = 0x80 + 5
+    data["body"]["tracks"][0]["notes"][0]["values"][8] = ord("p")
+
+    song = song_from_tabit_json(data)
+    event = song.tracks[0].measures[0].beats[0].events[0]
+
+    assert isinstance(event, FrettedNote)
+    assert event.effects == ("pull_off",)
+
+
+def test_song_from_tabit_json_preserves_orphaned_string_effect_markers() -> None:
+    data = _minimal_song_json(space_count=1)
+    data["body"]["tracks"][0]["notes"][0]["values"][8] = ord("p")
+    data["body"]["tracks"][0]["notes"][0]["values"][9] = ord("w")
+
+    song = song_from_tabit_json(data)
+    beat = song.tracks[0].measures[0].beats[0]
+
+    assert beat.string_effects == ("pull_off_marker", "whammy_bar")
 
 
 def test_song_from_tabit_json_maps_seven_string_tbt_base_tuning() -> None:
