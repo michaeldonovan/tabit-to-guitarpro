@@ -6,6 +6,7 @@ import sys
 
 import pytest
 
+from tabit_to_gp.tbt import cpp_adapter
 from tabit_to_gp.tbt.cpp_adapter import default_tabit_to_json_path, load_tabit_json
 from tabit_to_gp.tbt.cpp_adapter import _validate_tabit_json
 from tabit_to_gp.errors import FatalConversionError
@@ -37,6 +38,17 @@ def test_default_adapter_path_uses_development_path_without_meipass(monkeypatch:
     assert path.parent.name == "build"
     assert path.parent.parent.name == "native"
     assert path.parent.parent.parent.name == "src"
+
+
+def test_default_adapter_path_uses_bundled_adapter(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    package_dir = tmp_path / "tabit_to_gp"
+    adapter = package_dir / "native" / ("tabit-to-json.exe" if sys.platform == "win32" else "tabit-to-json")
+    adapter.parent.mkdir(parents=True)
+    adapter.touch()
+    monkeypatch.setattr(cpp_adapter, "__file__", str(package_dir / "tbt" / "cpp_adapter.py"))
+    monkeypatch.delattr(sys, "_MEIPASS", raising=False)
+
+    assert default_tabit_to_json_path() == adapter
 
 
 @pytest.mark.parametrize("sample", ROOT_TBT_FILES, ids=lambda path: path.name)

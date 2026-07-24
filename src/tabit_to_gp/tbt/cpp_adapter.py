@@ -24,6 +24,10 @@ def default_tabit_to_json_path() -> Path:
     if meipass is not None:
         return Path(meipass) / _adapter_executable_name()
 
+    bundled_adapter = Path(__file__).resolve().parents[1] / "native" / _adapter_executable_name()
+    if bundled_adapter.is_file():
+        return bundled_adapter
+
     return Path(__file__).resolve().parents[2] / "native" / "build" / _adapter_executable_name()
 
 

@@ -43,6 +43,7 @@ tabit-to-gp = "tabit_to_gp.cli:main"
 testpaths = ["tests"]
 
 [tool.setuptools]
+include-package-data = false
 package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
