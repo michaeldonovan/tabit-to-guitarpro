@@ -45,7 +45,7 @@ def test_parse_tbt_returns_song_for_vile() -> None:
     assert document.song.tracks[0].kind is TrackKind.FRETTED
     assert document.song.tracks[2].kind is TrackKind.PERCUSSION
     assert document.song.tracks[0].tuning is not None
-    assert document.song.tracks[0].tuning.pitches[0] == 0
+    assert document.song.tracks[0].tuning.pitches[0] == 64
     assert document.song.tracks[2].tuning is None
     assert document.song.tempo_changes[0].bpm == 80
     assert len(document.song.tracks[0].measures) == 181
@@ -160,27 +160,27 @@ def test_song_from_tabit_json_rejects_unknown_string_effect() -> None:
         song_from_tabit_json(data)
 
 
-def test_song_from_tabit_json_maps_seven_string_standard_tuning() -> None:
+def test_song_from_tabit_json_maps_seven_string_tbt_base_tuning() -> None:
     data = _minimal_song_json(space_count=1)
     data["metadata"]["tracks"][0]["stringCount"] = 7
 
     song = song_from_tabit_json(data)
 
     assert song.tracks[0].tuning is not None
-    assert song.tracks[0].tuning.pitches == (64, 59, 55, 50, 45, 40, 35)
+    assert song.tracks[0].tuning.pitches == (0, 64, 59, 55, 50, 45, 40)
 
 
-def test_song_from_tabit_json_maps_eight_string_standard_tuning() -> None:
+def test_song_from_tabit_json_maps_eight_string_tbt_base_tuning() -> None:
     data = _minimal_song_json(space_count=1)
     data["metadata"]["tracks"][0]["stringCount"] = 8
 
     song = song_from_tabit_json(data)
 
     assert song.tracks[0].tuning is not None
-    assert song.tracks[0].tuning.pitches == (64, 59, 55, 50, 45, 40, 35, 30)
+    assert song.tracks[0].tuning.pitches == (0, 0, 64, 59, 55, 50, 45, 40)
 
 
-def test_song_from_tabit_json_interprets_tuning_delta_64_as_negative_boundary() -> None:
+def test_song_from_tabit_json_keeps_signed_adapter_tuning_delta() -> None:
     data = _minimal_song_json(space_count=1)
     data["metadata"]["tracks"][0]["stringCount"] = 7
     data["metadata"]["tracks"][0]["tuningDeltas"][6] = 64
@@ -188,7 +188,17 @@ def test_song_from_tabit_json_interprets_tuning_delta_64_as_negative_boundary() 
     song = song_from_tabit_json(data)
 
     assert song.tracks[0].tuning is not None
-    assert song.tracks[0].tuning.pitches == (0, 59, 55, 50, 45, 40, 35)
+    assert song.tracks[0].tuning.pitches == (64, 64, 59, 55, 50, 45, 40)
+
+
+def test_parse_tbt_maps_promised_track_3_as_drop_a_bass() -> None:
+    song = parse_tbt(_local_sample("promised.tbt")).song
+    assert song is not None
+
+    track = song.tracks[2]
+
+    assert track.tuning is not None
+    assert track.tuning.pitches == (38, 33, 28, 21)
 
 
 def test_song_from_tabit_json_maps_repeat_start_end_and_ending() -> None:

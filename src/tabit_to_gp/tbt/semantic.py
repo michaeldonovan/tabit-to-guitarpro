@@ -27,14 +27,14 @@ from .model import (
 
 
 OPEN_STRING_TO_MIDI_NOTE_LOW_TO_HIGH = {
-    1: (64,),
-    2: (59, 64),
-    3: (55, 59, 64),
-    4: (50, 55, 59, 64),
-    5: (45, 50, 55, 59, 64),
+    1: (40,),
+    2: (40, 45),
+    3: (40, 45, 50),
+    4: (40, 45, 50, 55),
+    5: (40, 45, 50, 55, 59),
     6: (40, 45, 50, 55, 59, 64),
-    7: (35, 40, 45, 50, 55, 59, 64),
-    8: (30, 35, 40, 45, 50, 55, 59, 64),
+    7: (40, 45, 50, 55, 59, 64, 0),
+    8: (40, 45, 50, 55, 59, 64, 0, 0),
 }
 NOTE_VALUE_BASE = 0x80
 MUTED = 0x11
@@ -422,8 +422,7 @@ def _midi_note(metadata: dict[str, Any], string: int, value: int) -> int:
 
 
 def _tuning_delta(value: int) -> int:
-    delta = int(value)
-    return delta - 128 if delta >= 64 else delta
+    return int(value)
 
 
 def _channel(metadata: dict[str, Any]) -> int | None:
